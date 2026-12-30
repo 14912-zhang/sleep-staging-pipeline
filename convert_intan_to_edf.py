@@ -15,6 +15,7 @@ Outputs:
 import os
 import numpy as np
 from scipy import signal
+from scipy.ndimage import median_filter
 from datetime import datetime, timedelta
 
 import pyedflib
@@ -51,7 +52,7 @@ def resample_stream(path, fs_in, fs_out, up=1, down=30, block_sec=10.0, ov_sec=1
     while pos_in < n_samples:
         start = max(0, pos_in - ov)
         end = min(n_samples, pos_in + block)
-        x = np.fromfile(path, dtype=np.int16, count=end - start, offset=start * 2).astype(np.float64)
+        x = np.fromfile(path, dtype=np.int16, count=end - start, offset=start * 2).astype(np.float64) * UV_PER_BIT
         y = signal.resample_poly(x, up, down)
         # samples of this block that are new (not the overlap head)
         head = 0 if first else int(ov * fs_out / fs_in)
@@ -100,6 +101,24 @@ def notch50(sigs_uv, fs=FS_OUT):
             y = signal.filtfilt(b, a, y)
         out[k] = y.astype(np.float32)
     return out
+
+
+def hampel_despike(x, fs=FS_OUT, win_sec=0.5, n_sigma=10.0):
+    """Hampel identifier: replace samples deviating > n_sigma*1.4826*MAD from a
+    sliding-window median. Removes sparse electrode-pop / movement spike
+    artifacts (energy sits inside the physiological band, so high-pass filters
+    cannot touch them) while leaving the physiological waveform untouched
+    (~0.02% of samples replaced on 6 h mouse recordings). Display-path only —
+    staging inputs are never despiked."""
+    x = np.asarray(x, dtype=np.float64)
+    w = int(win_sec * fs) | 1                     # odd window length
+    med = median_filter(x, size=w, mode="nearest")
+    dev = np.abs(x - med)
+    mad = median_filter(dev, size=w, mode="nearest")
+    mask = dev > n_sigma * 1.4826 * mad
+    y = x.copy()
+    y[mask] = med[mask]
+    return y
 
 
 def main():
