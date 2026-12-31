@@ -92,17 +92,17 @@ def task_prepare(rec_dir, log=print, progress=None, cancel=None):
         raise RuntimeError(f"no amp-A-00*.dat in {rec_dir}")
     if not C.is_intan_dir(rec_dir):
         raise RuntimeError(f"not an Intan one-file-per-channel folder (no time.dat): {rec_dir}")
-    log(f"通道: {', '.join(c.short for c in channels)}  缺失: {', '.join(C.missing_roles(channels)) or '无'}")
+    log(f"Channels: {', '.join(c.short for c in channels)}  Missing: {', '.join(C.missing_roles(channels)) or 'none'}")
     work = C.work_dir_for(rec_dir)
     caches = C.ensure_cache(channels, work, log=log, progress=progress, cancel=cancel)
-    log("计算 1 s 包络 ...")
+    log("Computing 1 s envelopes ...")
     env = _envelopes(caches)
     bands, summary, pairs = M.compute_metrics(caches, channels, work, log=log,
                                              progress=progress, cancel=cancel)
     noise = {}
     for (a, b, r) in pairs:
         noise[f"{a}/{b}"] = r
-    log("指标就绪")
+    log("Metrics ready")
     return {"rec_dir": str(rec_dir), "channels": channels, "caches": caches, "env": env,
             "bands": bands, "summary": summary, "pairs": pairs, "corr": noise,
             "duration": C.duration_from_channels(channels),
@@ -144,11 +144,11 @@ def task_rest(rec_dir, channels, caches, eeg_label, emg_label, start, time_clip,
 
     if cancel is not None and cancel.is_set():
         raise RuntimeError("cancelled")
-    log(f"run 目录: {run_dir}")
+    log(f"run dir: {run_dir}")
     duration, start_dt, sigs = C.build_edf(caches, channels, edf, start, eeg_label, emg_label,
                                            time_clip=time_clip, log=log, progress=progress,
                                            return_signals=True)
-    log(f"EDF 用时 {duration / 3600:.2f} h；开始 {start_dt}")
+    log(f"EDF duration {duration / 3600:.2f} h; start {start_dt}")
     if cancel is not None and cancel.is_set():
         raise RuntimeError("cancelled")
 
@@ -157,7 +157,7 @@ def task_rest(rec_dir, channels, caches, eeg_label, emg_label, start, time_clip,
     n = len(score)
     vec = _mapped(score)
     frac = {c: float((score == c).mean()) for c in (1, 2, 3, 4)}
-    log("REST 状态占比: " + ", ".join(f"{STATE_NAMES[c]} {100 * frac[c]:.1f}%" for c in (1, 2, 3)))
+    log("REST state fractions: " + ", ".join(f"{STATE_NAMES[c]} {100 * frac[c]:.1f}%" for c in (1, 2, 3)))
 
     stats_csv = run_dir / "rest_stats.csv"
     with open(stats_csv, "w", encoding="utf-8") as fh:
@@ -188,8 +188,8 @@ def task_rest(rec_dir, channels, caches, eeg_label, emg_label, start, time_clip,
     fig = SP.render_method_figure("REST", vec, hours, fd, start, run_dir,
                                   eeg_label=eeg_label, emg_label=emg_label)
     _close(fig)
-    log(f"频谱 {fd['S'].shape}（0.5-{fd['freqs'][-1]:.0f} Hz），EEG ±{fd['eeg_ylim']:.0f} µV，"
-        f"EMG ±{fd['emg_ylim']:.0f} µV，色阶 p2-p98")
+    log(f"Spectrogram {fd['S'].shape} (0.5-{fd['freqs'][-1]:.0f} Hz), EEG ±{fd['eeg_ylim']:.0f} µV, "
+        f"EMG ±{fd['emg_ylim']:.0f} µV, scale p2-p98")
 
     # EDF channel names are the notebook §2 contract (primary EEG -> RF_EEG,
     # primary EMG -> EMG, the other channel of each kind -> EEG2/EMG2).
@@ -220,7 +220,7 @@ def task_rest(rec_dir, channels, caches, eeg_label, emg_label, start, time_clip,
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    log(f"写出: {mat}")
+    log(f"Wrote: {mat}")
     log(f"      {stats_csv}")
     log(f"      {sleep_csv}")
     log(f"      fig_staging_REST.png/.pdf")
@@ -260,7 +260,7 @@ def task_pka(run_dir, mat, caches, series, start, eeg_label, emg_label,
     run_dir = Path(run_dir)
     if eeg_label not in caches or emg_label not in caches:
         raise RuntimeError(f"caches missing {eeg_label}/{emg_label}")
-    log(f"notch {eeg_label}/{emg_label} 频谱输入 ...")
+    log(f"notch {eeg_label}/{emg_label} spectrum input ...")
     eeg = C.notch50(np.load(caches[eeg_label], mmap_mode="r"))
     emg = C.notch50(np.load(caches[emg_label], mmap_mode="r"))
     n = min(len(eeg), len(emg))
@@ -277,7 +277,7 @@ def task_pka(run_dir, mat, caches, series, start, eeg_label, emg_label,
     rec_s = len(eeg) / C.FS_OUT
     fd = SP.fig_data(eeg[:n_ep * int(C.FS_OUT * EPOCH)],
                      emg[:n_ep * int(C.FS_OUT * EPOCH)], 0.0)
-    log(f"REST: {n_ep} epochs, {rec_s / 3600:.2f} h；频谱 {fd['S'].shape}")
+    log(f"REST: {n_ep} epochs, {rec_s / 3600:.2f} h; spectrogram {fd['S'].shape}")
 
     pka_data = {}
     used = []
@@ -303,7 +303,7 @@ def task_pka(run_dir, mat, caches, series, start, eeg_label, emg_label,
             pka_data[d["label"]] = d
             used.append(spec)
     if not pka_data:
-        raise RuntimeError("没有可对齐的 iFLiP3 series（检查文件路径、BG 头字段和 gate dat）")
+        raise RuntimeError("No alignable iFLiP3 series (check file paths, BG header fields and gate dat)")
 
     for label, d in pka_data.items():
         P.bin_epochs(d, n_ep, EPOCH)
@@ -315,7 +315,7 @@ def task_pka(run_dir, mat, caches, series, start, eeg_label, emg_label,
     fig = SP.render_pka_overlay("REST", vec, hours, fd, pka_data, start, pka_dir,
                                 eeg_label=eeg_label, emg_label=emg_label)
     _close(fig)
-    log(f"写出: {pka_dir / 'fig_pka_overlay_REST.png'} / .pdf")
+    log(f"Wrote: {pka_dir / 'fig_pka_overlay_REST.png'} / .pdf")
 
     outputs = {"dir": str(pka_dir), "overlay": str(pka_dir / "fig_pka_overlay_REST.png"),
                "qa": [], "csv": []}
@@ -331,7 +331,7 @@ def task_pka(run_dir, mat, caches, series, start, eeg_label, emg_label,
         stats[label] = {STATE_NAMES[int(s)]: v for s, v in st.items() if v["n"]}
         outputs["csv"].append(str(csv))
         outputs["qa"].append(str(pka_dir / f"fig_pka_qa_{label}.png"))
-        log(f"  {label}: MPET 4s epoch 中位数 " +
+        log(f"  {label}: MPET 4s epoch median " +
             ", ".join(f"{STATE_NAMES[int(s)]} {v['median']:.3f} ns (n={v['n']})"
                       for s, v in st.items() if v["n"]))
 
@@ -373,9 +373,9 @@ def task_batch_rest(items, log=print, progress=None, cancel=None):
         rec_dir = Path(item["rec_dir"])
         rec_name = item.get("rec_name") or rec_dir.name.split("_")[0]
         if cancel is not None and cancel.is_set():
-            log(f"[batch] 已取消（剩余 {total - i + 1} 条未处理）")
+            log(f"[batch] cancelled ({total - i + 1} remaining)")
             break
-        progress(i, total, f"{rec_name}: 准备通道/缓存")
+        progress(i, total, f"{rec_name}: preparing channels/cache")
         try:
             prep = task_prepare(rec_dir, log=log, cancel=cancel)
             channels, caches = prep["channels"], prep["caches"]
@@ -383,24 +383,24 @@ def task_batch_rest(items, log=print, progress=None, cancel=None):
             if not eeg or not emg:
                 rec = M.recommend(prep["summary"], channels)
                 eeg, emg = rec.get("eeg") or "", rec.get("emg") or ""
-                log(f"[batch] {rec_name}: 通道未指定，自动推荐 EEG={eeg} EMG={emg}")
+                log(f"[batch] {rec_name}: channels not specified, auto-recommend EEG={eeg} EMG={emg}")
             start = None
             if item.get("start"):
                 try:
                     start = datetime.fromisoformat(item["start"])
                 except ValueError:
-                    log(f"[batch] {rec_name}: START 不是 ISO 格式，按无 START 处理")
-            progress(i, total, f"{rec_name}: REST 推理")
+                    log(f"[batch] {rec_name}: START is not ISO, treating as no START")
+            progress(i, total, f"{rec_name}: REST inference")
             run = task_rest(rec_dir, channels, caches, eeg, emg, start,
                             item.get("time_clip"), rec_name, log=log, cancel=cancel)
             out.append({"ok": True, "rec_dir": str(rec_dir), "rec_name": rec_name,
                         "prep": prep, "run": run})
-            log(f"[batch] {rec_name} 完成: {run['run_dir']}")
+            log(f"[batch] {rec_name} done: {run['run_dir']}")
         except Exception as exc:  # noqa: BLE001 - one bad recording must not stop the batch
             traceback.print_exc()
             out.append({"ok": False, "rec_dir": str(rec_dir), "rec_name": rec_name,
                         "error": f"{exc}"})
-            log(f"[batch] {rec_name} 失败: {exc}")
+            log(f"[batch] {rec_name} failed: {exc}")
     return out
 
 

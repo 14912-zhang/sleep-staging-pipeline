@@ -16,9 +16,6 @@ pick an Intan folder → ① four-channel waveforms + §2.1 metrics + recommenda
                      → ⑤ annotate: embedded annotation panel (the standalone annotate_gui.py CLI still works)
 ```
 
-> The interface labels are Chinese in the current build; English glosses are
-> given in parentheses below. The documentation itself is in English.
-
 ## Launch
 
 Run from the `eeg-emg` root with the `eegemg` environment (PySide6, pyqtgraph,
@@ -35,7 +32,7 @@ QT_QPA_PLATFORM=offscreen python -I gui/pipeline_gui.py --self-test
 ```
 
 The window is a **left session panel** + **five tabs** on the right:
-① Channels & selection → ② Analysis → ③ Neurotransmitter (iFLiP3) →
+① Channels & Selection → ② Analysis → ③ Neurotransmitter (iFLiP3) →
 ④ Add to training set → ⑤ Annotation. The left panel is a multi-session
 manager (list + four buttons); it is hidden automatically on tab ⑤, where the
 annotation panel brings its own `rest_ft` session list.
@@ -45,19 +42,18 @@ annotation panel brings its own `rest_ft` session list.
 ## Left session panel
 
 - **List** — one row per recording: `<session folder>  <duration>h  <status>`.
-  Statuses: `未准备` (not prepared) / `准备中…` (preparing) / `已准备`
-  (prepared) / `REST✓` / `REST+递质✓` (REST + neurotransmitter) / `错误`
-  (error). **A single click switches the whole visualization** to that
+  Statuses: `Not prepared` / `Preparing…` / `Prepared` / `REST✓` /
+  `REST+NT✓` (REST + neurotransmitter) / `Error`. **A single click switches the whole visualization** to that
   recording.
-- **Buttons** — `添加录音…` (Add recording), `扫描父目录…` (Scan parent folder,
-  up to 3 levels deep), `移除选中` (Remove selected), `批量 REST` (Batch REST).
+- **Buttons** — `Add recording…`, `Scan parent folder…` (up to 3 levels deep),
+  `Remove selected`, `Batch REST`.
 - Every recording keeps its own channel pair, START, REC_NAME, analysis window
   and results; background results that arrive while you are viewing another
   session are stashed and replayed when you switch back.
 
 ## The five tabs
 
-1. **① Channels & selection** (`① 四通道与选择`) — choose the recording folder;
+1. **① Channels & Selection** — choose the recording folder;
    the 1 kHz cache is built or reused automatically (1–3 min per channel the
    first time, seconds with a cache). Shows **every detected channel**
    (normally `EMG1/EMG2/EEG1/EEG2`; a missing `amp-A-00X.dat` is listed as
@@ -65,14 +61,14 @@ annotation panel brings its own `rest_ft` session list.
    raw samples (memmap). The table below lists per-channel HF%, 50 Hz leakage,
    artifact fraction, δ fraction, median RMS and within-kind cross-correlation,
    plus a **provisional recommendation** for the EEG/EMG pair. An optional
-   **analysis window** (`只分析时段`) accepts `HH:MM:SS-HH:MM:SS` (also
+   **analysis window** (`Analyze window only`) accepts `HH:MM:SS-HH:MM:SS` (also
    `MM:SS` or plain seconds; separators `-`/`~`/`,`/space): REST runs only on
    that span, the output folder is suffixed `_clip<start>-<end>`, and the
    figure/state strip keep the true position inside the recording.
    (The left form sits inside a `QScrollArea`: several `QLineEdit`s in a
    fixed-width form can make Qt's size negotiation loop forever on a machine
    with missing fonts — the scroll area breaks that loop.)
-2. **② Analysis** (`② 分析`) — runs REST only. Live log, run directory, the
+2. **② Analysis** — runs REST only. Live log, run directory, the
    notebook-identical four-panel staging figure (a hypnogram / b EEG
    spectrogram / c EEG envelope / d EMG envelope) with REST state colors and
    NREM/REM/Wake shading over all channel envelopes, plus a summary table of
@@ -81,26 +77,25 @@ annotation panel brings its own `rest_ft` session list.
 
    ![Tab ②: REST analysis](images/tab2_rest.png)
 
-3. **③ Neurotransmitter (iFLiP3)** (`③ 神经递质 (iFLiP3)`) — enabled after a
-   REST run. `自动发现 iFLiP3/BG/gate` (auto-discover) scans the recording
-   folder and its sibling folders for `.iFLiP3` files, fills in the main/BG
-   files, labels, colors, gate and apr; review the table, then run
-   `跑 iFLiP3 分析`. Unknown folder names (NE/GABA/…) keep their name, get a
+3. **③ Neurotransmitter (iFLiP3)** — enabled after a REST run.
+   `Auto-discover iFLiP3/BG/gate` scans the recording folder and its sibling
+   folders for `.iFLiP3` files, fills in the main/BG files, labels, colors,
+   gate and apr; review the table, then run `Run iFLiP3 analysis`. Unknown folder names (NE/GABA/…) keep their name, get a
    palette color and an **empty apr that must be filled in manually** (0–0.2);
    any cell can still be edited by hand.
 
    ![Tab ③: iFLiP3](images/tab3_iflip3.png)
 
-4. **④ Add to training set** (`④ 入训练集`) — `预览动作（dry-run）` shows what
-   would happen, `登记并建特征` copies the run/EDF into `dataset/`, appends
-   the `sessions.json` record and builds features, and
-   `打开标注台标注` jumps to tab ⑤ with the newly registered session. When a
+4. **④ Add to Training Set** — `Preview actions (dry-run)` shows what would
+   happen, `Register and build features` copies the run/EDF into `dataset/`,
+   appends the `sessions.json` record and builds features, and
+   `Open annotation panel` jumps to tab ⑤ with the newly registered session. When a
    PKA run exists, `pka_csv`/`nt_csv` are attached automatically. Failed
    builds roll back the copy and `sessions.json`.
 
    ![Tab ④: dataset intake](images/tab4_dataset.png)
 
-5. **⑤ Annotation** (`⑤ 标注`) — lazily loads and embeds
+5. **⑤ Annotation** — lazily loads and embeds
    `rest_ft/src/annotate_gui.py`'s `AnnotatePanel` in-process (the standalone
    CLI still works): left side is the `rest_ft` session list, neurotransmitter
    waveform rows, `transition plot…` / `raw plot…` buttons; right side is the
@@ -160,7 +155,7 @@ carries the samples of the channel that was actually chosen.
 
 ## iFLiP3 auto-discovery rules (tab ③)
 
-`自动发现` scans `rec_dir` itself and the direct children of `rec_dir.parent`;
+`Auto-discover` scans `rec_dir` itself and the direct children of `rec_dir.parent`;
 in each directory it takes direct `.iFLiP3` files and `BG+EEG/` subfolders:
 
 - **Main / BG** — a file whose name starts with `BG` or is < 1 MB is BG (so the
@@ -188,7 +183,7 @@ in each directory it takes direct `.iFLiP3` files and `BG+EEG/` subfolders:
   1–2 min; it runs in a worker with visible logs/progress, and results are
   cached by `path+size+mtime` so "run analysis" does not rescan.
 - Discovery is read-only; the only write is the `pka_<ts>/` subfolder created
-  after `跑 iFLiP3 分析`.
+  after `Run iFLiP3 analysis`.
 
 Covered historical layouts: Animal7019 two-level nesting (`1/`, `2/`);
 Animal7000/7001 `<date>/` main + `<date>/BG+EEG/` BG; 7005/7006 `BG2.2001`

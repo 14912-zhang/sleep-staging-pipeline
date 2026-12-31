@@ -66,7 +66,7 @@ REST); the five tabs are:
 
 | Tab | What it does |
 |---|---|
-| ① Channels & selection | pick the Intan folder, see all channels + metrics + recommended pair, choose channels, optional analysis window |
+| ① Channels & Selection | pick the Intan folder, see all channels + metrics + recommended pair, choose channels, optional analysis window |
 | ② Analysis | run REST only; live log, notebook-identical four-panel figure, per-channel state metrics and conclusion |
 | ③ Neurotransmitter (iFLiP3) | auto-discover iFLiP3/BG/gate files, run the MPET staging/QA analysis |
 | ④ Add to training set | dry-run, copy run/EDF into `dataset/`, update `sessions.json`, build features |

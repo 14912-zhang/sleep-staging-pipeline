@@ -3,27 +3,27 @@
 
 Five tabs:
 
-1. **四通道与选择** — pick an Intan folder, see *every* ``amp-A-00X.dat``
+1. **Channels & selection** — pick an Intan folder, see *every* ``amp-A-00X.dat``
    channel (4 rows when present), the runbook section 2.1 metrics, a
    provisional channel recommendation, then choose the EEG/EMG pair.
-2. **分析** — run REST only (fast path), live log, the notebook-identical
+2. **Analysis** — run REST only (fast path), live log, the notebook-identical
    four-panel staging figure, state strip over all channels, the label-aware
    metrics for **all** channels and a one-click "re-run with the recommended
    pair".
-3. **神经递质 (iFLiP3)** — after a REST run, click "自动发现 iFLiP3/BG/gate":
+3. **Neurotransmitter (iFLiP3)** — after a REST run, click "Auto-discover iFLiP3/BG/gate":
    it scans every sibling folder containing `.iFLiP3`, pairs each main with its
    BG, and matches the Intan `board-ANALOG-IN-*.dat` by iFLiP3 startTime and
    gate-plateau span. Unknown folder names (NE/GABA/...) keep their name and
    need a manually entered apr. Then run the notebook section-9 analysis
    (`fig_pka_overlay_REST`, `fig_pka_qa_*`, `pka_mpet_*.csv`).
-4. **入训练集** — preview + copy the run/EDF into ``dataset/``, append the
+4. **Add to training set** — preview + copy the run/EDF into ``dataset/``, append the
    ``rest_ft/configs/sessions.json`` record (with optional PKA/neurotransmitter
    CSVs), build features, then open the session in tab ⑤.
-5. **标注** — the rest_ft annotation GUI (``rest_ft/src/annotate_gui.py``'s
+5. **Annotation** — the rest_ft annotation GUI (``rest_ft/src/annotate_gui.py``'s
    ``AnnotatePanel``) embedded in-process: human review/editing of the manual
    labels, export ``.hyp``, transition plot and raw plot dialogs.
 
-Run with the ``eegemg`` environment, from ``D:/脑电分析/eeg-emg``:
+Run with the ``eegemg`` environment, from the ``eeg-emg`` repo root:
 
     python -I gui/pipeline_gui.py
     QT_QPA_PLATFORM=offscreen python -I gui/pipeline_gui.py --self-test
@@ -70,14 +70,14 @@ def _fmt_hms(seconds):
 
 
 def _short_name(path, width=46):
-    text = Path(path).name if path else "选择…"
+    text = Path(path).name if path else "Select…"
     return text if len(text) <= width else text[:width - 1] + "…"
 
 
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("EEG/EMG 睡眠分期 · REST 快检 GUI")
+        self.setWindowTitle("EEG/EMG Sleep Staging · REST Quick-Check GUI")
         self.resize(1440, 940)
         self.rec_dir = None
         self.channels = []
@@ -112,22 +112,22 @@ class MainWindow(QtWidgets.QMainWindow):
         central.setStretchFactor(1, 1)
         central.setSizes([260, 1180])
         self.setCentralWidget(central)
-        self.tabs.addTab(self._build_tab_channels(), "① 四通道与选择")
-        self.tabs.addTab(self._build_tab_analysis(), "② 分析")
-        self.tabs.addTab(self._build_tab_pka(), "③ 神经递质 (iFLiP3)")
-        self.tabs.addTab(self._build_tab_intake(), "④ 入训练集")
+        self.tabs.addTab(self._build_tab_channels(), "① Channels && Selection")
+        self.tabs.addTab(self._build_tab_analysis(), "② Analysis")
+        self.tabs.addTab(self._build_tab_pka(), "③ Neurotransmitter (iFLiP3)")
+        self.tabs.addTab(self._build_tab_intake(), "④ Add to Training Set")
         self._annotate_host = QtWidgets.QWidget()
         self._annotate_lay = QtWidgets.QVBoxLayout(self._annotate_host)
         self._annotate_lay.setContentsMargins(0, 0, 0, 0)
-        self._annotate_hint = QtWidgets.QLabel("标注台按需加载中…")
+        self._annotate_hint = QtWidgets.QLabel("Loading annotation panel on demand…")
         self._annotate_hint.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         self._annotate_hint.setStyleSheet("color:#666;")
         self._annotate_lay.addWidget(self._annotate_hint)
-        self.tabs.addTab(self._annotate_host, "⑤ 标注")
+        self.tabs.addTab(self._annotate_host, "⑤ Annotation")
         self.annotate_panel = None
         self.tabs.setTabEnabled(2, False)
         self.tabs.currentChanged.connect(self._on_tab_changed)
-        self.statusBar().showMessage("左侧添加录音目录开始（可添加多条批量分析）")
+        self.statusBar().showMessage("Add recording folders on the left to start (multiple recordings supported for batch analysis)")
 
     # ---------------------------------------------------------- annotate tab
     def _on_tab_changed(self, idx):
@@ -137,8 +137,8 @@ class MainWindow(QtWidgets.QMainWindow):
             try:
                 self._ensure_annotate_panel()
             except Exception as exc:  # noqa: BLE001 - surface load failures in the tab
-                self._annotate_hint.setText(f"无法加载标注台: {exc}")
-                self.log(f"[错误] 标注台加载失败: {exc}")
+                self._annotate_hint.setText(f"Failed to load annotation panel: {exc}")
+                self.log(f"[error] annotation panel failed to load: {exc}")
                 return
             self.session_panel.hide()
         else:
@@ -166,12 +166,12 @@ class MainWindow(QtWidgets.QMainWindow):
         return panel
 
     def _on_annotate_session_changed(self, sid):
-        self.tabs.setTabText(4, f"⑤ 标注 · {sid}" if sid else "⑤ 标注")
+        self.tabs.setTabText(4, f"⑤ Annotation · {sid}" if sid else "⑤ Annotation")
 
     def _on_annotate_close_requested(self):
         if self.annotate_panel is not None:
             self.annotate_panel.save_current()
-            self.statusBar().showMessage("标注已保存", 4000)
+            self.statusBar().showMessage("Annotation saved", 4000)
 
     # ------------------------------------------------------------ tab builders
     def _build_tab_channels(self):
@@ -182,29 +182,29 @@ class MainWindow(QtWidgets.QMainWindow):
         form = QtWidgets.QVBoxLayout(left)
         form.setSpacing(8)
 
-        form.addWidget(QtWidgets.QLabel("<b>录音目录（Intan one-file-per-channel）</b>"))
+        form.addWidget(QtWidgets.QLabel("<b>Recording folder (Intan one-file-per-channel)</b>"))
         row = QtWidgets.QHBoxLayout()
         self.dir_edit = QtWidgets.QLineEdit()
         self.dir_edit.setReadOnly(True)
-        btn_browse = QtWidgets.QPushButton("选择…")
+        btn_browse = QtWidgets.QPushButton("Select…")
         btn_browse.clicked.connect(self.pick_dir)
         row.addWidget(self.dir_edit, 1)
         row.addWidget(btn_browse)
         form.addLayout(row)
-        self.chan_label = QtWidgets.QLabel("尚未选择")
+        self.chan_label = QtWidgets.QLabel("Nothing selected")
         self.chan_label.setWordWrap(True)
         form.addWidget(self.chan_label)
 
         grid = QtWidgets.QFormLayout()
         self.start_edit = QtWidgets.QLineEdit()
-        self.start_edit.setToolTip("录音开始（wall clock）。文件夹名可能记录的是 RHX GUI 会话开始，"
-                                   "请对照下面的 mtime 估算值")
+        self.start_edit.setToolTip("Recording start (wall clock). The folder name may record the RHX GUI session start; "
+                                   "compare with the mtime estimate below")
         grid.addRow("START:", self.start_edit)
         self.start_hint = QtWidgets.QLabel("")
         self.start_hint.setStyleSheet("color:#666;")
         self.start_hint.setWordWrap(True)
         grid.addRow("", self.start_hint)
-        self.clip_cb = QtWidgets.QCheckBox("只分析时段")
+        self.clip_cb = QtWidgets.QCheckBox("Analyze window only")
         self.clip_cb.toggled.connect(self._on_clip_toggled)
         # ONE line edit for the whole range. Adding a second QLineEdit to this
         # fixed-width form makes Qt's width/height-for-width negotiation loop
@@ -217,15 +217,15 @@ class MainWindow(QtWidgets.QMainWindow):
         crow = QtWidgets.QHBoxLayout()
         crow.addWidget(self.clip_cb)
         crow.addWidget(self.clip_edit, 1)
-        grid.addRow("时间窗:", crow)
+        grid.addRow("Window:", crow)
         self.start_edit.textChanged.connect(self._update_clip_hint)
         self.recname_edit = QtWidgets.QLineEdit()
-        self.recname_edit.setToolTip("输出名前缀；默认按通道组合加后缀（如 7034emg2）")
+        self.recname_edit.setToolTip("Output name prefix; a suffix is added by default according to the channel pair (e.g. 7034emg2)")
         grid.addRow("REC_NAME:", self.recname_edit)
         self.eeg_combo = QtWidgets.QComboBox()
         self.emg_combo = QtWidgets.QComboBox()
-        grid.addRow("EEG 通道:", self.eeg_combo)
-        grid.addRow("EMG 通道:", self.emg_combo)
+        grid.addRow("EEG channel:", self.eeg_combo)
+        grid.addRow("EMG channel:", self.emg_combo)
         form.addLayout(grid)
         self.eeg_combo.currentIndexChanged.connect(self._on_pair_changed)
         self.emg_combo.currentIndexChanged.connect(self._on_pair_changed)
@@ -236,14 +236,14 @@ class MainWindow(QtWidgets.QMainWindow):
         form.addWidget(self.reco_label)
 
         btns = QtWidgets.QHBoxLayout()
-        self.btn_prepare = QtWidgets.QPushButton("重新准备（建缓存+指标）")
+        self.btn_prepare = QtWidgets.QPushButton("Re-prepare (cache + metrics)")
         self.btn_prepare.clicked.connect(lambda: self.prepare(force_dialogs=False))
-        self.btn_run = QtWidgets.QPushButton("跑 REST 快检")
+        self.btn_run = QtWidgets.QPushButton("Run REST quick-check")
         self.btn_run.setEnabled(False)
         self.btn_run.clicked.connect(self.run_rest)
-        self.btn_cancel = QtWidgets.QPushButton("取消")
+        self.btn_cancel = QtWidgets.QPushButton("Cancel")
         self.btn_cancel.setEnabled(False)
-        self.btn_cancel.setToolTip("在阶段之间取消（单通道 30 kHz 抽取与 REST 前向不可中断）")
+        self.btn_cancel.setToolTip("Cancel between stages (per-channel 30 kHz extraction and the REST forward pass cannot be interrupted)")
         self.btn_cancel.clicked.connect(self.cancel_all)
         btns.addWidget(self.btn_prepare)
         btns.addWidget(self.btn_run)
@@ -263,7 +263,7 @@ class MainWindow(QtWidgets.QMainWindow):
         rlay.addWidget(self.viewer, 1)
         self.metrics_table = QtWidgets.QTableWidget(0, 8)
         self.metrics_table.setHorizontalHeaderLabels(
-            ["通道", "类型", "HF%", "50Hz%", "伪迹%", "δ占比%", "RMS µV", "时长 h"])
+            ["Channel", "Type", "HF%", "50Hz%", "Artifact%", "δ frac%", "RMS µV", "Hours h"])
         self.metrics_table.setMaximumHeight(170)
         self.metrics_table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         self.metrics_table.horizontalHeader().setStretchLastSection(True)
@@ -302,21 +302,21 @@ class MainWindow(QtWidgets.QMainWindow):
         w = QtWidgets.QWidget()
         lay = QtWidgets.QVBoxLayout(w)
         bar = QtWidgets.QHBoxLayout()
-        self.run_label = QtWidgets.QLabel("尚无分析结果")
+        self.run_label = QtWidgets.QLabel("No analysis result yet")
         self.run_label.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
         bar.addWidget(self.run_label, 1)
-        self.btn_open_run = QtWidgets.QPushButton("打开 run 目录")
+        self.btn_open_run = QtWidgets.QPushButton("Open run folder")
         self.btn_open_run.clicked.connect(self.open_run_dir)
         bar.addWidget(self.btn_open_run)
-        self.btn_rerun = QtWidgets.QPushButton("按推荐通道重跑")
+        self.btn_rerun = QtWidgets.QPushButton("Re-run with recommended channels")
         self.btn_rerun.setEnabled(False)
         self.btn_rerun.clicked.connect(self.rerun_with_recommendation)
         bar.addWidget(self.btn_rerun)
-        self.btn_goto_pka = QtWidgets.QPushButton("下一步：神经递质 →")
+        self.btn_goto_pka = QtWidgets.QPushButton("Next: Neurotransmitter →")
         self.btn_goto_pka.setEnabled(False)
         self.btn_goto_pka.clicked.connect(lambda: self.tabs.setCurrentIndex(2))
         bar.addWidget(self.btn_goto_pka)
-        self.btn_goto_intake = QtWidgets.QPushButton("直接去入训练集 →")
+        self.btn_goto_intake = QtWidgets.QPushButton("Go to Training Set →")
         self.btn_goto_intake.setEnabled(False)
         self.btn_goto_intake.clicked.connect(lambda: self.tabs.setCurrentIndex(3))
         bar.addWidget(self.btn_goto_intake)
@@ -331,15 +331,15 @@ class MainWindow(QtWidgets.QMainWindow):
 
         right = QtWidgets.QWidget()
         rlay = QtWidgets.QVBoxLayout(right)
-        self.hypno_label = QtWidgets.QLabel("REST 分期图会显示在这里")
+        self.hypno_label = QtWidgets.QLabel("REST staging figure will appear here")
         self.hypno_label.setAlignment(QtCore.Qt.AlignCenter)
         self.hypno_label.setMinimumHeight(260)
         self.hypno_label.setStyleSheet("background:#FAFAFA; border:1px solid #EEE;")
         rlay.addWidget(self.hypno_label, 0)
-        rlay.addWidget(QtWidgets.QLabel("<b>四通道状态可分性（runbook §2.1）</b>"))
+        rlay.addWidget(QtWidgets.QLabel("<b>Four-channel state separability (runbook §2.1)</b>"))
         self.state_table = QtWidgets.QTableWidget(0, 6)
         self.state_table.setHorizontalHeaderLabels(
-            ["通道", "δN/δW", "W/N RMS", "AUC", "Wake%", "NREM%"])
+            ["Channel", "δN/δW", "W/N RMS", "AUC", "Wake%", "NREM%"])
         self.state_table.setMaximumHeight(180)
         self.state_table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         self.state_table.horizontalHeader().setStretchLastSection(True)
@@ -359,22 +359,22 @@ class MainWindow(QtWidgets.QMainWindow):
         w = QtWidgets.QWidget()
         lay = QtWidgets.QVBoxLayout(w)
         info = QtWidgets.QLabel(
-            "点 <b>“自动发现”</b> 扫描本会话父目录下所有含 <code>.iFLiP3</code> 的子文件夹："
-            "主文件/BG 自动配对，gate 用 iFLiP3 的 startTime 与门控平台时长自动匹配。"
-            "文件夹名可以是任意神经递质（PKA/5HT/ACh/DA/NE/…）；<b>未知名字的 apr 必须手填</b>。"
-            "发现后仍可逐行修改或手动选择 gate。")
+            "Click <b>Auto-discover</b> to scan every subfolder of this session's parent folder for <code>.iFLiP3</code> files: "
+            "main/BG files are paired automatically, and the gate is matched using the iFLiP3 startTime and gate-plateau span. "
+            "Folder names may be any neurotransmitter (PKA/5HT/ACh/DA/NE/…); <b>apr must be entered manually for unknown names</b>. "
+            "Rows can still be edited or the gate chosen manually after discovery.")
         info.setWordWrap(True)
         lay.addWidget(info)
 
         bar = QtWidgets.QHBoxLayout()
-        self.btn_pka_discover = QtWidgets.QPushButton("自动发现 iFLiP3/BG/gate")
+        self.btn_pka_discover = QtWidgets.QPushButton("Auto-discover iFLiP3/BG/gate")
         self.btn_pka_discover.clicked.connect(self.discover_pka)
         bar.addWidget(self.btn_pka_discover)
-        for text, slot in [("＋ 添加一组", self._pka_add_row),
-                           ("− 删除选中", self._pka_delete_row),
-                           ("选择 iFLiP3", lambda: self._pka_pick(4)),
-                           ("选择 BG", lambda: self._pka_pick(5)),
-                           ("选择对齐 dat", lambda: self._pka_pick(6))]:
+        for text, slot in [("+ Add group", self._pka_add_row),
+                           ("− Remove selected", self._pka_delete_row),
+                           ("Select iFLiP3", lambda: self._pka_pick(4)),
+                           ("Select BG", lambda: self._pka_pick(5)),
+                           ("Select align dat", lambda: self._pka_pick(6))]:
             btn = QtWidgets.QPushButton(text)
             btn.clicked.connect(lambda _=False, s=slot: s())
             bar.addWidget(btn)
@@ -383,7 +383,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.pka_table = QtWidgets.QTableWidget(0, 7)
         self.pka_table.setHorizontalHeaderLabels(
-            ["标签", "颜色", "对齐", "apr", "iFLiP3 主文件", "BG 文件", "对齐 dat"])
+            ["Label", "Color", "Align", "apr", "iFLiP3 main file", "BG file", "Align dat"])
         self.pka_table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
         self.pka_table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         self.pka_table.verticalHeader().setDefaultSectionSize(34)
@@ -391,10 +391,10 @@ class MainWindow(QtWidgets.QMainWindow):
         lay.addWidget(self.pka_table, 2)
 
         bar2 = QtWidgets.QHBoxLayout()
-        self.btn_pka_run = QtWidgets.QPushButton("跑 iFLiP3 分析")
+        self.btn_pka_run = QtWidgets.QPushButton("Run iFLiP3 analysis")
         self.btn_pka_run.clicked.connect(self.run_pka)
         bar2.addWidget(self.btn_pka_run)
-        self.btn_pka_goto_intake = QtWidgets.QPushButton("下一步：入训练集 →")
+        self.btn_pka_goto_intake = QtWidgets.QPushButton("Next: Training Set →")
         self.btn_pka_goto_intake.setEnabled(False)
         self.btn_pka_goto_intake.clicked.connect(lambda: self.tabs.setCurrentIndex(3))
         bar2.addWidget(self.btn_pka_goto_intake)
@@ -413,19 +413,19 @@ class MainWindow(QtWidgets.QMainWindow):
 
         right = QtWidgets.QWidget()
         rlay = QtWidgets.QVBoxLayout(right)
-        self.pka_preview = QtWidgets.QLabel("fig_pka_overlay_REST 会显示在这里")
+        self.pka_preview = QtWidgets.QLabel("fig_pka_overlay_REST will appear here")
         self.pka_preview.setAlignment(QtCore.Qt.AlignCenter)
         self.pka_preview.setMinimumHeight(300)
         self.pka_preview.setStyleSheet("background:#FAFAFA; border:1px solid #EEE;")
         rlay.addWidget(self.pka_preview, 2)
-        self.qa_preview = QtWidgets.QLabel("fig_pka_qa_<label> 会显示在这里")
+        self.qa_preview = QtWidgets.QLabel("fig_pka_qa_<label> will appear here")
         self.qa_preview.setAlignment(QtCore.Qt.AlignCenter)
         self.qa_preview.setMinimumHeight(220)
         self.qa_preview.setStyleSheet("background:#FAFAFA; border:1px solid #EEE;")
         rlay.addWidget(self.qa_preview, 2)
         self.pka_stats_table = QtWidgets.QTableWidget(0, 5)
         self.pka_stats_table.setHorizontalHeaderLabels(
-            ["标签", "状态", "n", "median MPET (ns)", "mean MPET (ns)"])
+            ["Label", "State", "n", "median MPET (ns)", "mean MPET (ns)"])
         self.pka_stats_table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         self.pka_stats_table.horizontalHeader().setStretchLastSection(True)
         rlay.addWidget(self.pka_stats_table, 1)
@@ -446,26 +446,26 @@ class MainWindow(QtWidgets.QMainWindow):
         self.note_edit = QtWidgets.QLineEdit()
         self.category_combo = QtWidgets.QComboBox()
         self.category_combo.addItems(intake.CATEGORIES)
-        self.category_combo.setToolTip("实验类型；默认按原始录音目录推断，可手动修改")
-        self.train_cb = QtWidgets.QCheckBox("加入 LOSO 训练折（取消勾选 = 只标注、不参与训练）")
+        self.category_combo.setToolTip("Experiment type; inferred from the raw recording folder by default, editable")
+        self.train_cb = QtWidgets.QCheckBox("Add to LOSO training fold (unchecked = annotate only, not used for training)")
         self.train_cb.setChecked(True)
-        self.attach_label = QtWidgets.QLabel("PKA/递质 CSV: 未附加")
+        self.attach_label = QtWidgets.QLabel("PKA/NT CSV: not attached")
         self.attach_label.setWordWrap(True)
         self.attach_label.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
         form.addRow("session id:", self.id_edit)
         form.addRow("animal:", self.animal_edit)
-        form.addRow("时长:", self.hours_edit)
-        form.addRow("实验类型:", self.category_combo)
-        form.addRow("备注:", self.note_edit)
+        form.addRow("Hours:", self.hours_edit)
+        form.addRow("Experiment type:", self.category_combo)
+        form.addRow("Note:", self.note_edit)
         form.addRow("", self.train_cb)
-        form.addRow("附件:", self.attach_label)
+        form.addRow("Attachments:", self.attach_label)
         lay.addLayout(form)
         btns = QtWidgets.QHBoxLayout()
-        self.btn_plan = QtWidgets.QPushButton("预览动作（dry-run）")
+        self.btn_plan = QtWidgets.QPushButton("Preview actions (dry-run)")
         self.btn_plan.clicked.connect(lambda: self.intake(dry_run=True))
-        self.btn_intake = QtWidgets.QPushButton("登记并建特征")
+        self.btn_intake = QtWidgets.QPushButton("Register and build features")
         self.btn_intake.clicked.connect(lambda: self.intake(dry_run=False))
-        self.btn_annotate = QtWidgets.QPushButton("打开标注台标注")
+        self.btn_annotate = QtWidgets.QPushButton("Open annotation panel")
         self.btn_annotate.setEnabled(False)
         self.btn_annotate.clicked.connect(self.open_annotation)
         btns.addWidget(self.btn_plan)
@@ -477,8 +477,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.intake_log.setReadOnly(True)
         self.intake_log.setStyleSheet("font-family:Consolas,monospace; font-size:11px;")
         lay.addWidget(self.intake_log, 1)
-        info = QtWidgets.QLabel("登记会：拷贝 run 目录与 EDF → 备份并追加 sessions.json → "
-                                "build_data --build/--check。已存在的 id/路径一律拒绝，先预览确认。")
+        info = QtWidgets.QLabel("Registration will: copy the run folder and EDF → back up and append sessions.json → "
+                                "build_data --build/--check. Existing ids/paths are always refused; preview first to confirm.")
         info.setWordWrap(True)
         info.setStyleSheet("color:#666;")
         lay.addWidget(info)
@@ -525,40 +525,40 @@ class MainWindow(QtWidgets.QMainWindow):
     def cancel_all(self):
         for w in list(self._workers):
             w.cancel()
-        self.log("[cancel] 已请求取消（在阶段边界生效）")
+        self.log("[cancel] cancellation requested (takes effect at stage boundaries)")
 
     def _on_error(self, msg):
-        self.log("[错误] " + msg)
-        QtWidgets.QMessageBox.critical(self, "出错了", msg.splitlines()[0])
+        self.log("[error] " + msg)
+        QtWidgets.QMessageBox.critical(self, "Error", msg.splitlines()[0])
 
     # ------------------------------------------------- left panel + sessions
     def _build_session_panel(self):
         panel = QtWidgets.QWidget()
         v = QtWidgets.QVBoxLayout(panel)
         v.setContentsMargins(6, 6, 4, 6)
-        v.addWidget(QtWidgets.QLabel("录音会话"))
+        v.addWidget(QtWidgets.QLabel("Recording sessions"))
         self.session_list = QtWidgets.QListWidget()
         self.session_list.setFont(QtGui.QFont("Consolas", 9))
         self.session_list.itemClicked.connect(self._on_session_clicked)
         self.session_list.itemDoubleClicked.connect(self._on_session_clicked)
         v.addWidget(self.session_list, 1)
         row = QtWidgets.QHBoxLayout()
-        b_add = QtWidgets.QPushButton("添加录音…")
-        b_scan = QtWidgets.QPushButton("扫描父目录…")
+        b_add = QtWidgets.QPushButton("Add recording…")
+        b_scan = QtWidgets.QPushButton("Scan parent folder…")
         b_add.clicked.connect(self.pick_dir)
         b_scan.clicked.connect(self._scan_parent)
         row.addWidget(b_add)
         row.addWidget(b_scan)
         v.addLayout(row)
         row2 = QtWidgets.QHBoxLayout()
-        b_del = QtWidgets.QPushButton("移除选中")
-        b_batch = QtWidgets.QPushButton("批量 REST")
+        b_del = QtWidgets.QPushButton("Remove selected")
+        b_batch = QtWidgets.QPushButton("Batch REST")
         b_del.clicked.connect(self._remove_session)
         b_batch.clicked.connect(self.batch_rest)
         row2.addWidget(b_del)
         row2.addWidget(b_batch)
         v.addLayout(row2)
-        hint = QtWidgets.QLabel("单击切换整套可视化；批量只跑还没有 REST 结果的会话")
+        hint = QtWidgets.QLabel("Click a row to switch the whole view; batch only runs sessions without a REST result")
         hint.setWordWrap(True)
         hint.setStyleSheet("color:#666; font-size:11px;")
         v.addWidget(hint)
@@ -566,18 +566,18 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def pick_dir(self):
         start = str(self.rec_dir) if self.rec_dir else r"E:\睡眠课题\睡眠结构"
-        path = QtWidgets.QFileDialog.getExistingDirectory(self, "选择 Intan 录音目录", start)
+        path = QtWidgets.QFileDialog.getExistingDirectory(self, "Select Intan recording folder", start)
         if path:
             self._add_session(Path(path))
 
     def _add_session(self, rec_dir, prepare_now=True):
         rec_dir = Path(rec_dir)
         if not C.is_intan_dir(rec_dir):
-            QtWidgets.QMessageBox.warning(self, "不是 Intan 目录", f"{rec_dir}\n缺少 time.dat")
+            QtWidgets.QMessageBox.warning(self, "Not an Intan folder", f"{rec_dir}\nmissing time.dat")
             return None
         key = str(rec_dir)
         if key in self.sessions:
-            self.statusBar().showMessage(f"已在列表中: {rec_dir.name}", 4000)
+            self.statusBar().showMessage(f"Already in list: {rec_dir.name}", 4000)
             self._switch_to(key)
             return key
         self._stash()
@@ -599,13 +599,13 @@ class MainWindow(QtWidgets.QMainWindow):
         if prepare_now:
             self.prepare()
         else:
-            self.statusBar().showMessage(f"已加入列表: {rec_dir.name}（单击时自动准备）", 6000)
+            self.statusBar().showMessage(f"Added to list: {rec_dir.name} (auto-prepares when clicked)", 6000)
         return key
 
     def _scan_parent(self):
         start = str(Path(self.rec_dir).parent) if self.rec_dir else r"E:\睡眠课题\睡眠结构"
         path = QtWidgets.QFileDialog.getExistingDirectory(
-            self, "选择父目录（向下最多 3 层找 Intan 会话）", start)
+            self, "Select parent folder (find Intan sessions up to 3 levels deep)", start)
         if not path:
             return
         root = Path(path)
@@ -621,13 +621,13 @@ class MainWindow(QtWidgets.QMainWindow):
         found.sort()
         new = [p for p in found if str(p) not in self.sessions]
         if not found:
-            self.statusBar().showMessage(f"{root}: 未发现 Intan 会话目录", 6000)
+            self.statusBar().showMessage(f"{root}: no Intan session folders found", 6000)
             return
         names = "\n".join(f"· {p.name}" for p in found[:12]) + ("\n…" if len(found) > 12 else "")
         ok = QtWidgets.QMessageBox.question(
-            self, "发现会话",
-            f"发现 {len(found)} 个 Intan 会话目录（新 {len(new)} 个）：\n\n{names}\n\n"
-            f"添加新的 {len(new)} 个？\n加入后先不准备——单击时自动准备，或直接批量 REST。")
+            self, "Sessions found",
+            f"Found {len(found)} Intan session folders ({len(new)} new):\n\n{names}\n\n"
+            f"Add the {len(new)} new ones?\nThey are added without preparing — click a row to prepare, or run Batch REST directly.")
         if ok != QtWidgets.QMessageBox.StandardButton.Yes:
             return
         prev = self._cur_key
@@ -641,7 +641,7 @@ class MainWindow(QtWidgets.QMainWindow):
         item = self.session_list.currentItem()
         key = item.data(QtCore.Qt.ItemDataRole.UserRole) if item else self._cur_key
         if key is None:
-            self.statusBar().showMessage("没有可移除的会话", 4000)
+            self.statusBar().showMessage("No session to remove", 4000)
             return
         self.sessions.pop(key, None)
         self._pending.pop(key, None)
@@ -659,9 +659,9 @@ class MainWindow(QtWidgets.QMainWindow):
             self.start_edit.clear()
             self.start_hint.setText("—")
             self.recname_edit.clear()
-            self.statusBar().showMessage("已移除当前会话", 4000)
+            self.statusBar().showMessage("Removed current session", 4000)
         else:
-            self.statusBar().showMessage(f"已移除 {Path(key).name}", 4000)
+            self.statusBar().showMessage(f"Removed {Path(key).name}", 4000)
         self._refresh_session_list()
 
     # per-recording data fields stashed into self.sessions on every switch
@@ -726,7 +726,7 @@ class MainWindow(QtWidgets.QMainWindow):
         for on_done, res in self._pending.pop(key, []):
             on_done(res)                        # results that arrived while away
         self._refresh_session_list()
-        self.statusBar().showMessage(f"已切换: {Path(key).name}", 4000)
+        self.statusBar().showMessage(f"Switched to: {Path(key).name}", 4000)
         if not st.get("prepared") and not st.get("_preparing") and not st.get("_error"):
             self.prepare()                      # click-to-view: prepare on first visit
 
@@ -738,17 +738,17 @@ class MainWindow(QtWidgets.QMainWindow):
     def _session_label(self, key, st):
         dur = st.get("duration") or 0.0
         if st.get("_error"):
-            state = "错误"
+            state = "Error"
         elif st.get("_preparing"):
-            state = "准备中…"
+            state = "Preparing…"
         elif st.get("last_pka"):
-            state = "REST+递质✓"
+            state = "REST+NT✓"
         elif st.get("last_run"):
             state = "REST✓"
         elif st.get("prepared"):
-            state = "已准备"
+            state = "Prepared"
         else:
-            state = "未准备"
+            state = "Not prepared"
         return f"{Path(key).name}  {dur / 3600:.2f}h  {state}"
 
     def _refresh_session_list(self):
@@ -779,29 +779,29 @@ class MainWindow(QtWidgets.QMainWindow):
         self.pka_table.setRowCount(0)
         self.pka_stats_table.setRowCount(0)
         self.pka_log.clear()
-        self.pka_preview.setText("fig_pka_overlay_REST 会显示在这里")
-        self.qa_preview.setText("fig_pka_qa_<label> 会显示在这里")
+        self.pka_preview.setText("fig_pka_overlay_REST will appear here")
+        self.qa_preview.setText("fig_pka_qa_<label> will appear here")
         self.btn_pka_goto_intake.setEnabled(False)
         self._set_attachments(None, None)
         self.category_combo.setCurrentText(self._default_category())
-        self.run_label.setText("尚无分析结果")
-        self.hypno_label.setText("REST 分期图会显示在这里")
+        self.run_label.setText("No analysis result yet")
+        self.hypno_label.setText("REST staging figure will appear here")
 
     def _populate_form(self):
         self.dir_edit.setText(str(self.rec_dir))
         chans = self.channels
         self.chan_label.setText(
-            "检测到: " + ", ".join(c.short for c in chans) +
-            ("<br><span style='color:#B00'>缺失: " + ", ".join(C.missing_roles(chans)) + "</span>"
+            "Detected: " + ", ".join(c.short for c in chans) +
+            ("<br><span style='color:#B00'>Missing: " + ", ".join(C.missing_roles(chans)) + "</span>"
              if C.missing_roles(chans) else ""))
         start_folder = C.guess_start(self.rec_dir)
         start_mtime = C.start_from_mtime(self.rec_dir, chans)
         self.start_edit.setText((start_folder or start_mtime).isoformat(timespec="seconds")
                                 if (start_folder or start_mtime) else "")
         self._start_hint_base = (
-            f"文件夹名: {start_folder.isoformat(timespec='seconds') if start_folder else '无'}  |  "
-            f"mtime 估算: {start_mtime.isoformat(timespec='seconds') if start_mtime else '无'}  |  "
-            f"时长 {_fmt_hours(C.duration_from_channels(chans))}")
+            f"Folder name: {start_folder.isoformat(timespec='seconds') if start_folder else 'none'}  |  "
+            f"mtime estimate: {start_mtime.isoformat(timespec='seconds') if start_mtime else 'none'}  |  "
+            f"duration {_fmt_hours(C.duration_from_channels(chans))}")
         dur = C.duration_from_channels(chans)
         self.clip_edit.setText(f"00:00:00-{_fmt_hms(dur)}")
         self._update_clip_hint()
@@ -812,12 +812,12 @@ class MainWindow(QtWidgets.QMainWindow):
         """'HH:MM:SS' / 'MM:SS' / 'SS' -> seconds (ValueError when malformed)."""
         parts = [p.strip() for p in str(text).strip().split(":")]
         if not parts or len(parts) > 3 or any(p == "" for p in parts):
-            raise ValueError(f"时间格式应为 HH:MM:SS：{text!r}")
+            raise ValueError(f"Time format must be HH:MM:SS: {text!r}")
         secs = 0.0
         for p in parts:
             secs = secs * 60.0 + float(p)          # float() raises on junk
         if secs < 0:
-            raise ValueError(f"时间不能为负：{text!r}")
+            raise ValueError(f"Time cannot be negative: {text!r}")
         return secs
 
     def _clip_times(self):
@@ -827,7 +827,7 @@ class MainWindow(QtWidgets.QMainWindow):
             if sep in text:
                 a, _, b = text.partition(sep)
                 return self._parse_hms(a), self._parse_hms(b)
-        raise ValueError(f"时段请写成 起-止（HH:MM:SS-HH:MM:SS）：{text!r}")
+        raise ValueError(f"Window must be start-end (HH:MM:SS-HH:MM:SS): {text!r}")
 
     def _safe_clip(self):
         """(t0, t1) for stashing; unparseable text falls back to full length."""
@@ -852,12 +852,12 @@ class MainWindow(QtWidgets.QMainWindow):
             self.start_hint.setText(base)
             return
         if not self.clip_cb.isChecked():
-            self.start_hint.setText(f"{base}\n录音 {_fmt_hours(dur)}（分析全长）")
+            self.start_hint.setText(f"{base}\nRecording {_fmt_hours(dur)} (analyzing full length)")
             return
         try:
             t0, t1 = self._clip_times()
         except ValueError:
-            self.start_hint.setText(f"{base}\n录音 {_fmt_hours(dur)}；时段格式 HH:MM:SS")
+            self.start_hint.setText(f"{base}\nRecording {_fmt_hours(dur)}; window format HH:MM:SS")
             return
         t1 = min(t1, dur)
         wall = ""
@@ -865,12 +865,12 @@ class MainWindow(QtWidgets.QMainWindow):
         if text:
             try:
                 sd = datetime.fromisoformat(text)
-                wall = (f"，墙钟 {(sd + timedelta(seconds=t0)):%m-%d %H:%M} → "
+                wall = (f", wall clock {(sd + timedelta(seconds=t0)):%m-%d %H:%M} → "
                         f"{(sd + timedelta(seconds=t1)):%m-%d %H:%M}")
             except ValueError:
                 pass
         self.start_hint.setText(
-            f"{base}\n录音 {_fmt_hours(dur)}；时段 {t0:.0f}–{t1:.0f} s{wall}")
+            f"{base}\nRecording {_fmt_hours(dur)}; window {t0:.0f}–{t1:.0f} s{wall}")
 
     # ------------------------------------------------------------------ history
     def _recent_run_for(self, rec_dir):
@@ -919,10 +919,10 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def batch_rest(self):
         if self._batch_running:
-            QtWidgets.QMessageBox.warning(self, "批处理中", "上一批还在跑，等待完成或点取消")
+            QtWidgets.QMessageBox.warning(self, "Batch running", "The previous batch is still running; wait for it to finish or click Cancel")
             return
         if self._workers:
-            QtWidgets.QMessageBox.warning(self, "后台任务", "有后台任务在跑（准备/频谱），等待完成或点取消")
+            QtWidgets.QMessageBox.warning(self, "Background task", "A background task is running (prepare/spectrum); wait for it to finish or click Cancel")
             return
         items = []
         for key, st in self.sessions.items():
@@ -941,32 +941,32 @@ class MainWindow(QtWidgets.QMainWindow):
                           "start": st.get("start_text") or "", "time_clip": clip,
                           "eeg": st.get("eeg_ch") or "", "emg": st.get("emg_ch") or ""})
         if not items:
-            self.statusBar().showMessage("没有待分析的会话（列表中的都已有 REST 结果）", 6000)
+            self.statusBar().showMessage("No sessions to analyze (all sessions in the list already have a REST result)", 6000)
             return
         dupes = self._batch_name_conflicts(self.sessions)
         if dupes:
             listing = "\n".join(f"· {n}: {', '.join(v)}" for n, v in dupes.items())
             QtWidgets.QMessageBox.warning(
-                self, "REC_NAME 冲突",
-                "以下 REC_NAME 会被多条会话共用，输出会互相覆盖（7007 撞名教训）：\n\n"
-                f"{listing}\n\n请在页签①逐个修改 REC_NAME 后再批量。")
+                self, "REC_NAME conflict",
+                "These REC_NAMEs are shared by multiple sessions and their outputs would overwrite each other (the 7007 naming collision):\n\n"
+                f"{listing}\n\nRename them one by one on tab ① before running the batch.")
             return
         lines = []
         for it in items:
             st = self.sessions[it["rec_dir"]]
-            pair = f"{it['eeg']}+{it['emg']}" if it["eeg"] and it["emg"] else "自动推荐"
-            span = (f"时段 {it['time_clip'][0]:.0f}–{it['time_clip'][1]:.0f} s"
-                    if it["time_clip"] else "全长")
-            lines.append(f"· {it['rec_name']}  {pair}  START={it['start'] or '无'}  {span}  "
-                         f"时长 {_fmt_hours(st.get('duration') or 0)}")
+            pair = f"{it['eeg']}+{it['emg']}" if it["eeg"] and it["emg"] else "auto-recommend"
+            span = (f"window {it['time_clip'][0]:.0f}–{it['time_clip'][1]:.0f} s"
+                    if it["time_clip"] else "full length")
+            lines.append(f"· {it['rec_name']}  {pair}  START={it['start'] or 'none'}  {span}  "
+                         f"duration {_fmt_hours(st.get('duration') or 0)}")
         ok = QtWidgets.QMessageBox.question(
-            self, "批量 REST",
-            f"将顺序分析 {len(items)} 条会话（每条一个 results/<REC_NAME>_<时间戳>/）：\n\n"
-            + "\n".join(lines) + "\n\n开始？")
+            self, "Batch REST",
+            f"Will process {len(items)} sessions sequentially (each writes its own results/<REC_NAME>_<timestamp>/):\n\n"
+            + "\n".join(lines) + "\n\nStart?")
         if ok != QtWidgets.QMessageBox.StandardButton.Yes:
             return
         self._batch_running = True
-        self.log(f"=== 批量 REST: {len(items)} 条 ===")
+        self.log(f"=== Batch REST: {len(items)} sessions ===")
         self._start_worker(workers.task_batch_rest, self._on_batch_done, owner=None, items=items)
 
     def _on_batch_done(self, results):
@@ -984,13 +984,13 @@ class MainWindow(QtWidgets.QMainWindow):
                     self.on_prepared(r["prep"])
                     self.on_rest_done(r["run"])
             else:
-                st["_error"] = (r.get("error") or "失败").splitlines()[0]
+                st["_error"] = (r.get("error") or "failed").splitlines()[0]
                 st["_preparing"] = False
                 fail += 1
                 if key == self._cur_key:
-                    self.log("[批处理错误] " + r.get("error", ""))
+                    self.log("[batch error] " + r.get("error", ""))
             self._refresh_session_list()
-        self.statusBar().showMessage(f"批量 REST 完成: 成功 {ok} / 失败 {fail}", 15000)
+        self.statusBar().showMessage(f"Batch REST done: {ok} succeeded / {fail} failed", 15000)
 
     def _default_recname(self):
         name = Path(self.rec_dir).name if self.rec_dir else ""
@@ -1014,7 +1014,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.btn_run.setEnabled(False)
         self.prep_bar.setMaximum(1)
         self.prep_bar.setValue(0)
-        self.log(f"=== 准备 {self.rec_dir} ===")
+        self.log(f"=== Preparing {self.rec_dir} ===")
         st = self.sessions.get(self._cur_key)
         if st is not None:
             st["_preparing"] = True
@@ -1074,7 +1074,7 @@ class MainWindow(QtWidgets.QMainWindow):
             hr = self._recent_run_for(self.rec_dir)   # re-added old recording
             if hr:
                 self.last_run = hr
-                self.log(f"已回载历史 run: {hr['run_dir']}")
+                self.log(f"Reloaded historical run: {hr['run_dir']}")
                 self.on_rest_done(hr)
         self._refresh_session_list()
 
@@ -1092,14 +1092,14 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.metrics_table.setItem(r, col, QtWidgets.QTableWidgetItem(v))
         self.metrics_table.resizeColumnsToContents()
         corr = ", ".join(f"{k} r={v:+.2f}" for k, v in self.corr.items()) or "—"
-        self.corr_label.setText(f"同类通道互相关（原始全带 Pearson）: {corr}")
+        self.corr_label.setText(f"Within-kind channel correlation (raw full-band Pearson): {corr}")
 
     def _update_reco_label(self, rec):
-        text = ("<b>临时推荐（仅信号质量指标）</b><br>"
-                f"EEG → <b>{rec.get('eeg') or '—'}</b>，EMG → <b>{rec.get('emg') or '—'}</b><br>"
+        text = ("<b>Provisional recommendation (signal-quality metrics only)</b><br>"
+                f"EEG → <b>{rec.get('eeg') or '—'}</b>, EMG → <b>{rec.get('emg') or '—'}</b><br>"
                 f"<span style='color:#666'>{rec['detail'].get('eeg_reason', '')}</span><br>"
                 f"<span style='color:#666'>{rec['detail'].get('emg_reason', '')}</span><br>"
-                "跑完 REST 后会补算 δN/δW、W/N RMS 与 AUC，结论可能变化。")
+                "After REST, δN/δW, W/N RMS and AUC are added and the conclusion may change.")
         self.reco_label.setText(text)
 
     # ------------------------------------------------------------- spectrograms
@@ -1135,7 +1135,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 continue
             self._spec_busy = True
             self._spec_owner = self._cur_key
-            self.log(f"计算 {label} 频谱 ...")
+            self.log(f"Computing {label} spectrogram ...")
             w = self._start_worker(workers.task_spectrogram, self._on_spec_done,
                                    owner=self._spec_owner,
                                    cache_path=self.caches[label], label=label)
@@ -1155,16 +1155,16 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         self._spec_items[res["label"]] = res
         self.viewer.set_spectrogram(res["label"], res["spec"], res["freqs"], res["times"])
-        self.log(f"频谱就绪: {res['label']}")
+        self.log(f"Spectrogram ready: {res['label']}")
 
     # -------------------------------------------------------------------- REST
     def run_rest(self):
         if not self.caches:
-            QtWidgets.QMessageBox.warning(self, "先准备", "请先完成通道准备")
+            QtWidgets.QMessageBox.warning(self, "Prepare first", "Please finish channel preparation first")
             return
         eeg, emg = self.eeg_combo.currentText(), self.emg_combo.currentText()
         if not eeg or not emg:
-            QtWidgets.QMessageBox.warning(self, "通道不全", "请选择一个 EEG 和一个 EMG 通道")
+            QtWidgets.QMessageBox.warning(self, "Incomplete channels", "Please select one EEG and one EMG channel")
             return
         start = None
         text = self.start_edit.text().strip()
@@ -1172,29 +1172,29 @@ class MainWindow(QtWidgets.QMainWindow):
             try:
                 start = datetime.fromisoformat(text)
             except ValueError:
-                QtWidgets.QMessageBox.warning(self, "START 格式", "请用 ISO 格式，例如 2026-11-11T09:59:34")
+                QtWidgets.QMessageBox.warning(self, "START format", "Use ISO format, e.g. 2026-11-11T09:59:34")
                 return
         time_clip = None
         if self.clip_cb.isChecked():
             try:
                 t0, t1 = self._clip_times()
             except ValueError as exc:
-                QtWidgets.QMessageBox.warning(self, "时段格式", f"{exc}\n例：01:00:00")
+                QtWidgets.QMessageBox.warning(self, "Window format", f"{exc}\nExample: 01:00:00")
                 return
             dur = self.duration or 0.0
             if t0 >= t1:
-                QtWidgets.QMessageBox.warning(self, "时段无效", "结束时间必须晚于开始时间")
+                QtWidgets.QMessageBox.warning(self, "Invalid window", "End time must be later than start time")
                 return
             if t0 >= dur:
                 QtWidgets.QMessageBox.warning(
-                    self, "时段无效", f"开始时间超出录音时长（{_fmt_hours(dur)}）")
+                    self, "Invalid window", f"Start time exceeds the recording duration ({_fmt_hours(dur)})")
                 return
             if t1 > dur:
-                self.log(f"[clip] 结束 {t1:.0f} s 超出录音 {_fmt_hours(dur)}，自动取到录音末尾")
+                self.log(f"[clip] end {t1:.0f} s exceeds recording {_fmt_hours(dur)}; clamped to the end of the recording")
                 t1 = dur
             time_clip = (t0, t1)
         recname = self.recname_edit.text().strip() or Path(self.rec_dir).name.split("_")[0]
-        self.log(f"=== REST 快检 {recname}: EEG={eeg}, EMG={emg}, START={start}, clip={time_clip} ===")
+        self.log(f"=== REST quick-check {recname}: EEG={eeg}, EMG={emg}, START={start}, clip={time_clip} ===")
         self.btn_run.setEnabled(False)
         self.btn_goto_pka.setEnabled(False)
         self.btn_goto_intake.setEnabled(False)
@@ -1215,7 +1215,7 @@ class MainWindow(QtWidgets.QMainWindow):
         score = res["raw_score"]
         t0_s = float(res["time_clip"][0]) if res.get("time_clip") else 0.0
         self.viewer.set_state(score, t0_s=t0_s)   # clip results sit at their true position
-        self.run_label.setText(f"run: {res['run_dir']}   ({_fmt_hours(res['duration'])}，"
+        self.run_label.setText(f"run: {res['run_dir']}   ({_fmt_hours(res['duration'])}, "
                                f"EEG {res['eeg_ch']} / EMG {res['emg_ch']})")
         pix = QtGui.QPixmap(res["fig"])
         if not pix.isNull():
@@ -1229,9 +1229,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.btn_goto_intake.setEnabled(True)
         self.btn_goto_pka.setEnabled(True)
         self.tabs.setTabEnabled(2, True)
-        self.pka_hint.setText("已就绪：点“自动发现 iFLiP3/BG/gate”，核对后跑分析")
+        self.pka_hint.setText('Ready: click "Auto-discover iFLiP3/BG/gate", review and run analysis')
         self._prefill_intake(res)
-        self.log(f"完成: {res['mat']}")
+        self.log(f"Done: {res['mat']}")
         st = self.sessions.get(self._cur_key)
         if st is not None:
             st["_preparing"] = False
@@ -1264,17 +1264,17 @@ class MainWindow(QtWidgets.QMainWindow):
     def _update_final_label(self, rec, state):
         eeg_f, emg_f = rec.get("eeg_final"), rec.get("emg_final")
         chosen = f"{self.eeg_combo.currentText()}+{self.emg_combo.currentText()}"
-        text = (f"<b>结论（REST 标签参与）</b><br>推荐 EEG → <b>{eeg_f or '—'}</b>，"
-                f"EMG → <b>{emg_f or '—'}</b>；当前选择 {chosen}"
+        text = (f"<b>Conclusion (with REST labels)</b><br>Recommended EEG → <b>{eeg_f or '—'}</b>, "
+                f"EMG → <b>{emg_f or '—'}</b>; current choice {chosen}"
                 + ("" if (eeg_f == self.eeg_combo.currentText()
                           and emg_f == self.emg_combo.currentText())
-                   else "（不一致，可点“按推荐通道重跑”）") + "<br>")
+                   else ' (mismatch — click "Re-run with recommended channels")') + "<br>")
         for label, st in state.items():
             kind = next((c.kind for c in self.channels if c.label == label), "")
             if kind == "eeg":
-                text += f"{label}: δN/δW {st['dn_dw']:.2f}×（目标 ≥2×）<br>"
+                text += f"{label}: δN/δW {st['dn_dw']:.2f}× (target ≥2×)<br>"
             elif kind == "emg":
-                text += f"{label}: W/N RMS {st['rms_ratio']:.2f}×，AUC {st['auc']:.3f}（目标 ≥2×）<br>"
+                text += f"{label}: W/N RMS {st['rms_ratio']:.2f}×, AUC {st['auc']:.3f} (target ≥2×)<br>"
         self.conclusion_label.setText(text)
 
     def rerun_with_recommendation(self):
@@ -1319,12 +1319,12 @@ class MainWindow(QtWidgets.QMainWindow):
         apr.setValidator(QtGui.QDoubleValidator(0.0, 0.2, 4, apr))
         if spec.get("apr") is not None:
             apr.setText(f"{float(spec['apr']):g}")
-            apr.setPlaceholderText("如 0.07")
+            apr.setPlaceholderText("e.g. 0.07")
         else:
-            apr.setPlaceholderText("必填")
+            apr.setPlaceholderText("required")
             hint = spec.get("apr_hint")
-            apr.setToolTip("未知神经递质名：请填 apr"
-                           + (f"（文件头 state.afterpulseRatio = {hint}）" if hint is not None else ""))
+            apr.setToolTip("Unknown neurotransmitter name: enter apr"
+                           + (f" (header state.afterpulseRatio = {hint})" if hint is not None else ""))
         self.pka_table.setCellWidget(row, 3, apr)
 
         for col, key in ((4, "file"), (5, "bgfile"), (6, "gate")):
@@ -1332,21 +1332,21 @@ class MainWindow(QtWidgets.QMainWindow):
             auto = bool(spec.get("gate_auto")) if col == 6 else False
             text = _short_name(path)
             if col == 6 and auto and path:
-                text = Path(path).name + "（自动）"
+                text = Path(path).name + " (auto)"
             btn = QtWidgets.QPushButton(text)
             tip = path
             if col == 6 and auto:
                 match = spec.get("gate_match") or {}
                 if match:
                     ds = match.get("delta_start_signed")
-                    tip = (f"{path}\n自动匹配：Δstart "
+                    tip = (f"{path}\nAuto-matched: Δstart "
                            f"{ds:+.1f} s, Δspan {match.get('delta_span', 0):+.3f} s, "
                            f"score {match.get('score', 0):.1f}"
                            if ds is not None else
-                           f"{path}\n自动匹配：Δspan {match.get('delta_span', 0):+.3f} s, "
+                           f"{path}\nAuto-matched: Δspan {match.get('delta_span', 0):+.3f} s, "
                            f"score {match.get('score', 0):.1f}")
                 else:
-                    tip = f"{path}\n自动匹配（运行阶段解析）"
+                    tip = f"{path}\nAuto-match (resolved during run)"
             btn.setToolTip(tip)
             btn.setProperty("path", path)
             btn.setProperty("col", col)
@@ -1392,7 +1392,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def _pka_delete_row(self):
         row = self.pka_table.currentRow()
         if row < 0:
-            QtWidgets.QMessageBox.warning(self, "先选一行", "请先在表格里选中一组")
+            QtWidgets.QMessageBox.warning(self, "Select a row", "Please select a group in the table first")
             return
         self.pka_table.removeRow(row)
 
@@ -1401,7 +1401,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if btn is None:
             return
         color = QtWidgets.QColorDialog.getColor(
-            QtGui.QColor(btn.property("color") or "#B02163"), self, "选择颜色")
+            QtGui.QColor(btn.property("color") or "#B02163"), self, "Select color")
         if color.isValid():
             btn.setProperty("color", color.name())
             self._paint_color_button(btn)
@@ -1409,15 +1409,15 @@ class MainWindow(QtWidgets.QMainWindow):
     def _pka_pick(self, col, row=None):
         row = self.pka_table.currentRow() if row is None else row
         if row < 0:
-            QtWidgets.QMessageBox.warning(self, "先选一行", "请先添加并选中一组")
+            QtWidgets.QMessageBox.warning(self, "Select a row", "Please add and select a group first")
             return
         start = str(self.rec_dir) if self.rec_dir else "E:/睡眠课题/神经递质/EEG EMG+PKA"
         if col in (4, 5):
             filt = "iFLiP3 (*.iFLiP3 *.iflip3);;All files (*)"
-            title = "选择 iFLiP3 主文件" if col == 4 else "选择 BG 文件（可取消=零背景）"
+            title = "Select iFLiP3 main file" if col == 4 else "Select BG file (Cancel = zero background)"
         else:
             filt = "Intan analog (*.dat);;All files (*)"
-            title = "选择对齐 dat（board-ANALOG-IN-*.dat）"
+            title = "Select alignment dat (board-ANALOG-IN-*.dat)"
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, title, start, filt)
         if not path:
             return
@@ -1457,28 +1457,28 @@ class MainWindow(QtWidgets.QMainWindow):
                     gate_auto = bool(w.property("auto"))
                     gate_match = w.property("match")
             if not label:
-                raise ValueError(f"第 {r + 1} 组缺少标签")
+                raise ValueError(f"Group {r + 1} is missing a label")
             if label in labels:
-                raise ValueError(f"标签重复: {label}")
+                raise ValueError(f"Duplicate label: {label}")
             labels.add(label)
             if not apr_txt:
-                raise ValueError(f"{label}: apr 必填（未知神经递质不会自动填）")
+                raise ValueError(f"{label}: apr is required (not auto-filled for unknown neurotransmitters)")
             try:
                 apr = float(apr_txt)
             except ValueError:
-                raise ValueError(f"{label}: apr 不是数字: {apr_txt}")
+                raise ValueError(f"{label}: apr is not a number: {apr_txt}")
             if not (0.0 <= apr <= 0.2):
-                raise ValueError(f"{label}: apr 应在 0–0.2（当前 {apr}）")
+                raise ValueError(f"{label}: apr must be within 0–0.2 (got {apr})")
             if paths["file"] is None:
-                raise ValueError(f"{label}: 未选择 iFLiP3 主文件")
+                raise ValueError(f"{label}: no iFLiP3 main file selected")
             if not paths["file"].exists():
-                raise ValueError(f"{label}: iFLiP3 主文件不存在: {paths['file']}")
+                raise ValueError(f"{label}: iFLiP3 main file not found: {paths['file']}")
             if paths["bgfile"] is not None and not paths["bgfile"].exists():
-                raise ValueError(f"{label}: BG 文件不存在: {paths['bgfile']}")
+                raise ValueError(f"{label}: BG file not found: {paths['bgfile']}")
             if align == "gate_window" and paths["gate"] is None and not gate_auto:
-                raise ValueError(f"{label}: align=gate_window 时必须选择对齐 dat")
+                raise ValueError(f"{label}: align=gate_window requires an alignment dat")
             if paths["gate"] is not None and not paths["gate"].exists():
-                raise ValueError(f"{label}: 对齐 dat 不存在: {paths['gate']}")
+                raise ValueError(f"{label}: alignment dat not found: {paths['gate']}")
             specs.append({"label": label, "color": color, "align": align, "apr": apr,
                           "file": str(paths["file"]),
                           "bgfile": str(paths["bgfile"]) if paths["bgfile"] else None,
@@ -1488,7 +1488,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def discover_pka(self):
         if self.last_run is None:
-            QtWidgets.QMessageBox.warning(self, "先跑 REST", "请先在页签②完成一次 REST 快检")
+            QtWidgets.QMessageBox.warning(self, "Run REST first", "Please finish a REST quick-check on tab ② first")
             return
         if self.rec_dir is None:
             return
@@ -1499,7 +1499,7 @@ class MainWindow(QtWidgets.QMainWindow):
             except ValueError:
                 start = None
         self.pka_log.clear()
-        self.pka_log_line(f"=== 自动发现 {self.rec_dir} ===")
+        self.pka_log_line(f"=== Auto-discover {self.rec_dir} ===")
         self.btn_pka_discover.setEnabled(False)
         self.btn_pka_run.setEnabled(False)
         w = self._start_worker(workers.task_discover_pka, self.on_discover_done,
@@ -1511,8 +1511,8 @@ class MainWindow(QtWidgets.QMainWindow):
     def _on_discover_error(self, msg):
         self.btn_pka_discover.setEnabled(True)
         self.btn_pka_run.setEnabled(True)
-        self.pka_log_line("[错误] " + msg)
-        QtWidgets.QMessageBox.critical(self, "自动发现失败", msg.splitlines()[0])
+        self.pka_log_line("[error] " + msg)
+        QtWidgets.QMessageBox.critical(self, "Auto-discovery failed", msg.splitlines()[0])
 
     def on_discover_done(self, res):
         self.btn_pka_discover.setEnabled(True)
@@ -1521,21 +1521,21 @@ class MainWindow(QtWidgets.QMainWindow):
         self._fill_pka_table(series)
         if series:
             labels = ", ".join(s["label"] for s in series)
-            self.pka_hint.setText(f"发现 {len(series)} 组：{labels}；核对 gate 后点“跑 iFLiP3 分析”")
+            self.pka_hint.setText(f'Found {len(series)} groups: {labels}; check the gate and click "Run iFLiP3 analysis"')
         else:
-            self.pka_hint.setText("未发现 .iFLiP3；可跳过页签③直接登记，或手动添加一组")
+            self.pka_hint.setText("No .iFLiP3 found; skip tab ③ and register directly, or add a group manually")
 
     def run_pka(self):
         if self.last_run is None:
-            QtWidgets.QMessageBox.warning(self, "先跑 REST", "请先在页签②完成一次 REST 快检")
+            QtWidgets.QMessageBox.warning(self, "Run REST first", "Please finish a REST quick-check on tab ② first")
             return
         if self.pka_table.rowCount() == 0:
-            QtWidgets.QMessageBox.warning(self, "没有系列", "先“＋ 添加一组”并选择三个文件")
+            QtWidgets.QMessageBox.warning(self, "No series", 'First click "+ Add group" and select the three files')
             return
         try:
             specs = self._pka_specs()
         except ValueError as exc:
-            QtWidgets.QMessageBox.warning(self, "配置不完整", str(exc))
+            QtWidgets.QMessageBox.warning(self, "Incomplete configuration", str(exc))
             return
         start = None
         if self.last_run.get("start"):
@@ -1544,7 +1544,7 @@ class MainWindow(QtWidgets.QMainWindow):
             except ValueError:
                 start = None
         self.pka_log.clear()
-        self.pka_log_line(f"=== iFLiP3: {len(specs)} 组；run={self.last_run['run_dir']} ===")
+        self.pka_log_line(f"=== iFLiP3: {len(specs)} groups; run={self.last_run['run_dir']} ===")
         self.btn_pka_run.setEnabled(False)
         self.btn_pka_goto_intake.setEnabled(False)
         self.tabs.setCurrentIndex(2)
@@ -1559,14 +1559,14 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _on_pka_error(self, msg):
         self.btn_pka_run.setEnabled(True)
-        self.pka_log_line("[错误] " + msg)
-        QtWidgets.QMessageBox.critical(self, "iFLiP3 分析失败", msg.splitlines()[0])
+        self.pka_log_line("[error] " + msg)
+        QtWidgets.QMessageBox.critical(self, "iFLiP3 analysis failed", msg.splitlines()[0])
 
     def on_pka_done(self, res):
         self.last_pka = res
         self.btn_pka_run.setEnabled(True)
         self.btn_pka_goto_intake.setEnabled(True)
-        self.pka_hint.setText(f"完成：{len(res['series'])} 组；run 目录见页签④")
+        self.pka_hint.setText(f"Done: {len(res['series'])} groups; see tab ④ for the run folder")
         for widget, path in ((self.pka_preview, res["overlay"]),
                              (self.qa_preview, res["qa"][0] if res["qa"] else None)):
             pix = QtGui.QPixmap(path) if path else QtGui.QPixmap()
@@ -1601,7 +1601,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 text.append(f"nt_csv: {nt_csv}")
             self.attach_label.setText("<br>".join(text))
         else:
-            self.attach_label.setText("PKA/递质 CSV: 未附加")
+            self.attach_label.setText("PKA/NT CSV: not attached")
 
     # ------------------------------------------------------------------ intake
     def closeEvent(self, ev):
@@ -1609,7 +1609,7 @@ class MainWindow(QtWidgets.QMainWindow):
             try:
                 self.annotate_panel.shutdown()
             except Exception as exc:  # noqa: BLE001 - close must not be blocked
-                self.log(f"[warn] 标注台关闭时出错: {exc}")
+                self.log(f"[warn] error while closing annotation panel: {exc}")
         for w in list(self._workers):
             w.cancel()
         for w in list(self._workers):
@@ -1622,12 +1622,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.id_edit.setText(sid)
         self.animal_edit.setText(animal)
         self.hours_edit.setText(f"{res['duration'] / 3600:.2f} h")
-        self.note_edit.setText(f"GUI REST 快检 run={Path(res['run_dir']).name}；"
+        self.note_edit.setText(f"GUI REST quick-check run={Path(res['run_dir']).name}; "
                                f"EEG {res['eeg_ch']} / EMG {res['emg_ch']}")
 
     def _intake_request(self):
         if self.last_run is None:
-            QtWidgets.QMessageBox.warning(self, "先分析", "请先在页签②跑一次 REST 快检")
+            QtWidgets.QMessageBox.warning(self, "Analyze first", "Please run a REST quick-check on tab ② first")
             return None
         sid = self.id_edit.text().strip()
         animal = self.animal_edit.text().strip()
@@ -1638,8 +1638,8 @@ class MainWindow(QtWidgets.QMainWindow):
         edf = self.last_run.get("edf")
         if not edf:
             QtWidgets.QMessageBox.warning(
-                self, "缺少 EDF",
-                "这条历史 run 的 run.json 里没有 edf 路径，无法登记；请重跑一次 REST 快检")
+                self, "Missing EDF",
+                "This historical run's run.json has no edf path and cannot be registered; run REST again")
             return None
         return intake.IntakeRequest(
             id=sid, animal=animal, hours=hours,
@@ -1658,13 +1658,13 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if not dry_run:
             ok = QtWidgets.QMessageBox.question(
-                self, "确认登记",
-                f"将写入 dataset/ 并修改 rest_ft/configs/sessions.json：\n\n"
+                self, "Confirm registration",
+                f"Will write into dataset/ and modify rest_ft/configs/sessions.json:\n\n"
                 f"id = {req.id}\nanimal = {req.animal}\nhours = {req.hours:.2f}\n"
-                f"实验类型 = {req.category or '—'}\n\n继续？")
+                f"experiment type = {req.category or '—'}\n\nContinue?")
             if ok != QtWidgets.QMessageBox.Yes:
                 return
-        self.intake_log_line(f"=== {'dry-run' if dry_run else '登记'} {req.id} ===")
+        self.intake_log_line(f"=== {'dry-run' if dry_run else 'register'} {req.id} ===")
         self._start_worker(workers.task_intake, self._on_intake_done,
                            log_to=self.intake_log_line,
                            req=req, dataset_root=intake.DATASET, rest_ft_root=intake.REST_FT,
@@ -1675,18 +1675,18 @@ class MainWindow(QtWidgets.QMainWindow):
             self.intake_log_line(f"[refuse] {line}")
         if rep.get("ok"):
             if rep.get("dry_run"):
-                self.intake_log_line("[dry-run] 未写入任何文件；确认后点“登记并建特征”")
+                self.intake_log_line('[dry-run] nothing written; after confirming click "Register and build features"')
             else:
                 self.intake_log_line(f"[done] dataset run: {rep.get('run_dst')}")
                 self.intake_log_line(f"[done] edf: {rep.get('edf_dst')}")
                 self.btn_annotate.setEnabled(True)
                 if self.annotate_panel is not None:
                     self.annotate_panel.refresh_sessions()
-                QtWidgets.QMessageBox.information(self, "已登记",
-                                                  f"{rep['record']['id']} 已加入训练数据集并建好特征。\n"
-                                                  "下一步点“打开标注台标注”。")
+                QtWidgets.QMessageBox.information(self, "Registered",
+                                                  f"{rep['record']['id']} has been added to the training dataset and features built.\n"
+                                                  'Next, click "Open annotation panel".')
         else:
-            QtWidgets.QMessageBox.warning(self, "未登记", "存在冲突或缺失文件，详见日志")
+            QtWidgets.QMessageBox.warning(self, "Not registered", "There are conflicts or missing files; see the log")
 
     def open_annotation(self):
         sid = self.id_edit.text().strip()
@@ -1695,12 +1695,12 @@ class MainWindow(QtWidgets.QMainWindow):
         try:
             panel = self._ensure_annotate_panel()
         except Exception as exc:  # noqa: BLE001
-            self.intake_log_line(f"标注台加载失败: {exc}")
+            self.intake_log_line(f"Annotation panel failed to load: {exc}")
             return
         self.tabs.setCurrentIndex(4)
         panel.refresh_sessions()
         panel.open_session(sid)
-        self.intake_log_line(f"已在页签⑤ 打开: {sid}")
+        self.intake_log_line(f"Opened in tab ⑤: {sid}")
 
 
 # ------------------------------------------------------------------- self test
@@ -1819,7 +1819,8 @@ def run_self_test(rec=None):
     fake = {"a": {"recname_text": "7007"}, "b": {"recname_text": "7007"},
             "c": {"recname_text": "7008"}}
     assert win._batch_name_conflicts(fake) == {"7007": ["a", "b"]}
-    assert "准备" in win._session_label(key, win.sessions[key]) or "已" in win._session_label(key, win.sessions[key])
+    lbl = win._session_label(key, win.sessions[key])
+    assert "Prepared" in lbl or "Not prepared" in lbl, lbl
 
     # intake category: default from the raw path, manual choice survives stash,
     # and _intake_request forwards it (no files are written).

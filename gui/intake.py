@@ -215,11 +215,11 @@ def plan(req, dataset_root=DATASET, sessions_path=SESSIONS):
         record["train"] = False
     actions = [
         {"action": "copy_run", "src": str(req.run_dir), "dst": str(run_dst),
-         "desc": f"拷贝 run 目录到 dataset（排除 .edf）: {run_dst}"},
+         "desc": f"Copy run folder into dataset (excluding .edf): {run_dst}"},
         {"action": "copy_edf", "src": str(req.edf_src), "dst": str(edf_dst),
-         "desc": f"拷贝 EDF 到 sessions 并校验 md5: {edf_dst}"},
+         "desc": f"Copy EDF into sessions and verify md5: {edf_dst}"},
         {"action": "write_config", "src": str(sessions_path), "dst": str(sessions_path),
-         "desc": f"备份并追加一条 sessions.json 记录（id={req.id}）"},
+         "desc": f"Back up and append a sessions.json record (id={req.id})"},
         {"action": "build_features", "src": None, "dst": None,
          "desc": f"build_data.py --build --session {req.id}"},
         {"action": "check", "src": None, "dst": None,
@@ -228,7 +228,7 @@ def plan(req, dataset_root=DATASET, sessions_path=SESSIONS):
     if req.pka_csv or req.nt_csv:
         attached = ", ".join(str(v) for v in (req.pka_csv, req.nt_csv) if v)
         actions.insert(3, {"action": "attach_csvs", "src": attached, "dst": None,
-                           "desc": f"写入 sessions.json 的 pka_csv/nt_csv: {attached}"})
+                           "desc": f"Write pka_csv/nt_csv into sessions.json: {attached}"})
     return actions, record
 
 
@@ -257,10 +257,10 @@ def apply(req, dataset_root=DATASET, rest_ft_root=REST_FT, sessions_path=None,
             log(f"[refuse] {p}")
         return report
     if dry_run:
-        log("[dry-run] 将执行以下动作（未写入任何文件）：")
+        log("[dry-run] Will perform the following actions (nothing written):")
         for i, a in enumerate(actions, 1):
             log(f"  {i}. {a['desc']}")
-        log("[dry-run] 记录内容: " + json.dumps(record, ensure_ascii=False))
+        log("[dry-run] record: " + json.dumps(record, ensure_ascii=False))
         report["ok"] = True
         return report
 
@@ -302,7 +302,7 @@ def apply(req, dataset_root=DATASET, rest_ft_root=REST_FT, sessions_path=None,
     except Exception:
         # Leave the dataset exactly as it was: we created these paths ourselves
         # (validate refused pre-existing ones), so removing them is safe.
-        log("[rollback] 构建特征失败，恢复 sessions.json 并删除本次拷贝")
+        log("[rollback] feature build failed; restoring sessions.json and removing this copy")
         shutil.copy2(backup, sessions_path)
         shutil.rmtree(run_dst, ignore_errors=True)
         if edf_dst.exists():

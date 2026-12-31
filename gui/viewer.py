@@ -144,21 +144,21 @@ class ChannelViewer(QtWidgets.QWidget):
         self.cursor_lines = []
 
         bar = QtWidgets.QHBoxLayout()
-        bar.addWidget(QtWidgets.QLabel("屏窗"))
+        bar.addWidget(QtWidgets.QLabel("Screen"))
         self.screen_combo = QtWidgets.QComboBox()
         for s in SCREEN_CHOICES:
             self.screen_combo.addItem(f"{s} s ({s // 60} min)" if s >= 120 else f"{s} s", s)
         self.screen_combo.setCurrentIndex(SCREEN_CHOICES.index(600))
         self.screen_combo.currentIndexChanged.connect(self.apply_screen)
         bar.addWidget(self.screen_combo)
-        bar.addWidget(QtWidgets.QLabel("时间轴"))
+        bar.addWidget(QtWidgets.QLabel("Time axis"))
         self.unit_combo = QtWidgets.QComboBox()
         self.unit_combo.addItems(["s", "min", "h"])
         self.unit_combo.setCurrentText("min")
         self.unit_combo.currentTextChanged.connect(self.set_unit)
         bar.addWidget(self.unit_combo)
-        self.all_spec_cb = QtWidgets.QCheckBox("全部频谱")
-        self.all_spec_cb.setToolTip("为每个通道后台计算频谱（默认只算当前 EEG 候选）")
+        self.all_spec_cb = QtWidgets.QCheckBox("All spectra")
+        self.all_spec_cb.setToolTip("Compute spectra for every channel in the background (by default only the current EEG candidate)")
         self.all_spec_cb.toggled.connect(self.all_spectra_toggled.emit)
         bar.addWidget(self.all_spec_cb)
         self.hint = QtWidgets.QLabel("")
@@ -402,7 +402,7 @@ class ChannelViewer(QtWidgets.QWidget):
         span = self.master.viewRange()[0]
         width = span[1] - span[0]
         raw_mode = width <= RAW_SPAN_S
-        self.hint.setText("原始 1 kHz 采样" if raw_mode else "1 s 包络")
+        self.hint.setText("raw 1 kHz samples" if raw_mode else "1 s envelope")
         from gui import cache as C
         for label, row in self.rows.items():
             if label not in self.caches:
